@@ -27,6 +27,9 @@ const wonk_effect = document.querySelector(".wonk-effect");
 let letter_nodes; // Array
 let used_words = [];
 
+let dictionary = [];
+load_dictionary();
+
 init();
 
 function init() {
@@ -119,8 +122,15 @@ function submit_word() {
 
     if (used_words.includes(new_word)) {
         debug_print(`${new_word} already used!`);
-        letter_nodes.forEach( (letter) => letter.classList.remove("typed-letter") );
         
+        letter_nodes.forEach( (letter) => letter.classList.remove("typed-letter") );
+        return;
+    }
+
+    if (!dictionary.includes(new_word)) {
+        debug_print(`${new_word} is not in the dictionary!`);
+        
+        letter_nodes.forEach( (letter) => letter.classList.remove("typed-letter") );
         return;
     }
     
@@ -244,4 +254,18 @@ function test_random(seed_string) {
     for (let i = 0; i < 10; ++i) {
         console.log(generate_random_number());
     }
+}
+
+/* this function based on Google AI's suggestion for loading a text file from the server.  */
+async function load_dictionary() {
+  try {
+    const response = await fetch('data/dictionary.txt');
+    const text = await response.text();
+    dictionary = text.split("\n");
+    
+    debug_print("dictionary loaded");
+    console.log(`length of dictionary is ${dictionary.length}`);
+  } catch (error) {
+    console.error('Error fetching file:', error);
+  }
 }
