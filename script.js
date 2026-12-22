@@ -1,5 +1,7 @@
 const NUMBER_OF_LETTERS = 12;
-const TIME_LIMIT = 60;
+const TIME_LIMIT = 4;
+const POINTS_PER_LETTER = 1;
+const POINTS_PER_WONK = 100;
 
 // Weights are letter frequencies (as found in texts, not the dicitonary) found on Wikipedia: https://en.wikipedia.org/wiki/Letter_frequency
 const letter_weights = {A: 0.082, B: 0.015, C: 0.028, D: 0.043, E: 0.127, F: 0.022, G: 0.02, H: 0.061, I: 0.07, J: 0.0016, K: 0.0077, L: 0.04, M: 0.024, N: 0.067, O: 0.075, P: 0.019, Q: 0.0012, R: 0.06, S: 0.063, T: 0.091, U: 0.028, V: 0.0098, W: 0.024, X: 0.0015, Y: 0.02, Z: 0.00074};
@@ -11,6 +13,7 @@ const seed = cyrb128(todays_date);
 const get_rand = sfc32(...seed);
 
 const timer            = document.querySelector("#timer");
+const score_node       = document.querySelector("#score");
 const letter_container = document.querySelector("#letter-container");
 const veil             = document.querySelector("#veil");
 const start_button     = document.querySelector("#start-button");
@@ -20,6 +23,7 @@ const clear_button     = document.querySelector("#clear-word");
 const typing_area      = document.querySelector("#typing-area");
 const debug_print_area = document.querySelector("#debug-print");
 const word_list        = document.querySelector("#word-list-container ul");
+const high_score_node  = document.querySelector("#high-score");
 
 const date_spans       = document.querySelectorAll(".todays-date");
 
@@ -30,6 +34,8 @@ const wonk_effect = document.querySelector(".wonk-effect");
 
 let letter_nodes; // Array
 let used_words = [];
+let score = 0;
+let high_score = 0;
 
 let dictionary = [];
 load_dictionary();
@@ -150,18 +156,23 @@ function submit_word() {
     const new_li = document.createElement("li");
     new_li.textContent = new_word;
     const first_li = word_list.firstChild;
-    if (first_li === null)
+    if (first_li === null) {
         word_list.appendChild(new_li);
-    else
+    }
+    else {
         word_list.insertBefore(new_li, first_li);
+    }
 
     for (const letter of letter_nodes) {
         if (letter.classList.contains("typed-letter"))
             letter.classList.replace("typed-letter", "banked-letter");        
     }
 
+    add_points(new_word.length * POINTS_PER_LETTER);
+
     if (letter_nodes.every( letter => letter.classList.contains("banked-letter"))) {
         debug_print("WONK!");
+        add_points(POINTS_PER_WONK);
         const new_wonk_effect = wonk_effect.cloneNode(true);
         new_wonk_effect.removeAttribute("hidden");
         // @TODO: randomize appearance, especially positioning
@@ -195,7 +206,99 @@ function debug_print(str) {
     debug_print_area.textContent = str.toString();
 }
 
+/* this function based on Google AI's suggestion for loading a text file from the server.  */
+async function load_dictionary() {
+  try {
+    const response = await fetch('data/dictionary.txt');
+    const text = await response.text();
+    dictionary = text.split("\n");
+    
+    debug_print("dictionary loaded");
+    console.log(`length of dictionary is ${dictionary.length}`);
+  } catch (error) {
+    console.error('Error fetching file:', error);
+  }
+}
 
+function start_game() {
+    reset_game();
+
+    // Start timer
+    interval_id = setInterval(tick_down_timer, 1000);
+
+    veil        .style.display = "none";
+    start_button.style.display = "none";
+
+    submit_button   .removeAttribute("disabled");
+    backspace_button.removeAttribute("disabled");
+    clear_button    .removeAttribute("disabled");
+
+}
+
+function reset_game() {
+    used_words = [];
+    word_list.replaceChildren();
+    
+    set_points(0);
+    
+    letter_nodes.forEach( letter => letter.classList.remove("banked-letter"));
+    
+    time_remaining = TIME_LIMIT;
+    display_time_remaining();
+}
+
+function end_game() {
+    debug_print("Time's up!");
+    
+    submit_button   .setAttribute("disabled", "");
+    backspace_button.setAttribute("disabled", "");
+    clear_button    .setAttribute("disabled", "");
+    // letter_container.querySelectorAll(".letter").forEach( letter => letter.setAttribute("disabled", "") );
+
+    veil        .style.display = "block";
+    start_button.style.display = "block";
+
+    if (score > high_score) {
+        high_score = score;
+        formatted_high_score = String(high_score).padStart(3, "0");
+        high_score_node.textContent = formatted_high_score;
+    }
+
+    start_button.textContent = "Replay";
+}
+
+function tick_down_timer() {
+    time_remaining -= 1;
+
+    display_time_remaining();
+    
+    if (time_remaining === 0) {
+        clearInterval(interval_id);
+        end_game();
+    }
+}
+
+function display_time_remaining() {
+    const minutes_remaining = Math.trunc(time_remaining / 60);
+    const seconds_remaining = String(time_remaining % 60).padStart(2, "0");
+    const minutes_and_seconds = `${minutes_remaining}:${seconds_remaining}`;
+    timer.textContent = minutes_and_seconds;
+}
+
+function add_points(points_to_score) {
+    score += points_to_score;
+    display_score();
+}
+
+function set_points(new_score) {
+    score = new_score;
+    display_score();
+}
+
+function display_score() {
+    const formatted_score = String(score).padStart(3, "0");
+    score_node.textContent = formatted_score;
+}
 
 // ------------------------------------------------------------------------------
 // ------------------------------------------------------------------------------
@@ -264,62 +367,4 @@ function test_random(seed_string) {
     for (let i = 0; i < 10; ++i) {
         console.log(generate_random_number());
     }
-}
-
-/* this function based on Google AI's suggestion for loading a text file from the server.  */
-async function load_dictionary() {
-  try {
-    const response = await fetch('data/dictionary.txt');
-    const text = await response.text();
-    dictionary = text.split("\n");
-    
-    debug_print("dictionary loaded");
-    console.log(`length of dictionary is ${dictionary.length}`);
-  } catch (error) {
-    console.error('Error fetching file:', error);
-  }
-}
-
-function start_game() {
-    // Start timer
-    interval_id = setInterval(update_timer, 1000);
-
-    veil        .style.display = "none";
-    start_button.style.display = "none";
-
-    submit_button   .removeAttribute("disabled");
-    backspace_button.removeAttribute("disabled");
-    clear_button    .removeAttribute("disabled");
-}
-
-function end_game() {
-    debug_print("Time's up!");
-    
-    submit_button   .setAttribute("disabled", "");
-    backspace_button.setAttribute("disabled", "");
-    clear_button    .setAttribute("disabled", "");
-    // letter_container.querySelectorAll(".letter").forEach( letter => letter.setAttribute("disabled", "") );
-
-    veil        .style.display = "block";
-    start_button.style.display = "block";
-
-    start_button.textContent = "Replay";
-}
-
-function update_timer() {
-    time_remaining -= 1;
-
-    display_time_remaining();
-    
-    if (time_remaining === 0) {
-        clearInterval(interval_id);
-        end_game();
-    }
-}
-
-function display_time_remaining() {
-    const minutes_remaining = Math.trunc(time_remaining / 60);
-    const seconds_remaining = String(time_remaining % 60).padStart(2, "0");
-    const minutes_and_seconds = `${minutes_remaining}:${seconds_remaining}`;
-    timer.textContent = minutes_and_seconds;
 }
