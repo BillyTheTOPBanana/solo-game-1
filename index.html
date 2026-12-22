@@ -14,20 +14,26 @@
         <div id="debug-print"></div>
     </div>
     <h1 id="game-title">Word Wonk<br>for <span class="todays-date">____-__-__</span></h1>
+    <div id="timer" class="centering">
+        -:--
+    </div>
     <div class="centering">
         <div class="position-relative">
-            <div id="letter-container"></div>
+            <div id="letter-container">
+                <div id="veil"></div>
+                <button id="start-button">Start</button>
+            </div>
             <div hidden="" class="wonk-effect">WONK</div>
         </div>
     </div>
     <div class="centering">
-        <button id="submit-word">Submit</button>
+        <button id="submit-word" disabled="">Submit</button>
     </div>
     <div class="centering">
-        <button id="backspace">Backspace</button>
+        <button id="backspace" disabled="">Backspace</button>
     </div>
     <div class="centering">
-        <button id="clear-word">Clear</button>
+        <button id="clear-word" disabled="">Clear</button>
     </div>
     <div class="centering">
         <div id="typing-area"></div>

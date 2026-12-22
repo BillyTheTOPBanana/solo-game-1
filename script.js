@@ -1,4 +1,5 @@
 const NUMBER_OF_LETTERS = 12;
+const TIME_LIMIT = 60;
 
 // Weights are letter frequencies (as found in texts, not the dicitonary) found on Wikipedia: https://en.wikipedia.org/wiki/Letter_frequency
 const letter_weights = {A: 0.082, B: 0.015, C: 0.028, D: 0.043, E: 0.127, F: 0.022, G: 0.02, H: 0.061, I: 0.07, J: 0.0016, K: 0.0077, L: 0.04, M: 0.024, N: 0.067, O: 0.075, P: 0.019, Q: 0.0012, R: 0.06, S: 0.063, T: 0.091, U: 0.028, V: 0.0098, W: 0.024, X: 0.0015, Y: 0.02, Z: 0.00074};
@@ -9,7 +10,10 @@ const todays_date = new Date().toISOString().slice(0,10);
 const seed = cyrb128(todays_date);
 const get_rand = sfc32(...seed);
 
+const timer            = document.querySelector("#timer");
 const letter_container = document.querySelector("#letter-container");
+const veil             = document.querySelector("#veil");
+const start_button     = document.querySelector("#start-button");
 const submit_button    = document.querySelector("#submit-word");
 const backspace_button = document.querySelector("#backspace");
 const clear_button     = document.querySelector("#clear-word");
@@ -30,6 +34,9 @@ let used_words = [];
 let dictionary = [];
 load_dictionary();
 
+let interval_id = 0;
+let time_remaining = TIME_LIMIT;
+
 init();
 
 function init() {
@@ -49,9 +56,12 @@ function init() {
 
     date_spans.forEach( (node) => node.textContent = todays_date );
 
+    display_time_remaining();
+
     submit_button   .addEventListener("click", (e) => submit_word() );
     backspace_button.addEventListener("click", (e) => backspace() );
     clear_button    .addEventListener("click", (e) => clear_word() );
+    start_button    .addEventListener("click", (e) => start_game() );
 
     document.addEventListener("keydown", (e) => {
         debug_print(`Pressed key, e.key === ${e.key}`);
@@ -268,4 +278,48 @@ async function load_dictionary() {
   } catch (error) {
     console.error('Error fetching file:', error);
   }
+}
+
+function start_game() {
+    // Start timer
+    interval_id = setInterval(update_timer, 1000);
+
+    veil        .style.display = "none";
+    start_button.style.display = "none";
+
+    submit_button   .removeAttribute("disabled");
+    backspace_button.removeAttribute("disabled");
+    clear_button    .removeAttribute("disabled");
+}
+
+function end_game() {
+    debug_print("Time's up!");
+    
+    submit_button   .setAttribute("disabled", "");
+    backspace_button.setAttribute("disabled", "");
+    clear_button    .setAttribute("disabled", "");
+    // letter_container.querySelectorAll(".letter").forEach( letter => letter.setAttribute("disabled", "") );
+
+    veil        .style.display = "block";
+    start_button.style.display = "block";
+
+    start_button.textContent = "Replay";
+}
+
+function update_timer() {
+    time_remaining -= 1;
+
+    display_time_remaining();
+    
+    if (time_remaining === 0) {
+        clearInterval(interval_id);
+        end_game();
+    }
+}
+
+function display_time_remaining() {
+    const minutes_remaining = Math.trunc(time_remaining / 60);
+    const seconds_remaining = String(time_remaining % 60).padStart(2, "0");
+    const minutes_and_seconds = `${minutes_remaining}:${seconds_remaining}`;
+    timer.textContent = minutes_and_seconds;
 }

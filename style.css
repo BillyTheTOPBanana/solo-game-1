@@ -35,17 +35,42 @@ body {
     background-color: hsl(210, 100%, 50%);
 }
 
+#timer {
+    font-size: 2rem;
+    color: blue;
+}
+
 #game-title {
     margin-bottom: 20px;
 }
 
 #letter-container {
+    /* outline: 1px solid green; */
     display: flex;
     flex-flow: row wrap;
     width: 200px;
     justify-content: center;
 
     margin-bottom: 40px;
+
+    position: relative;
+
+    #veil {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        
+        background-color: rebeccapurple;
+    }
+
+    #start-button {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        translate: -50% -50%;
+
+        font-size: 3rem;
+    }
 }
 
 #submit-word {
